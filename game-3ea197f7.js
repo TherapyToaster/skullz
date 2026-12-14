@@ -496,7 +496,7 @@ const PICKUPS={
   goldbar:{s:.38,a:P=>{P.bones+=8;run.bonesTotal+=8;msg('+8 SKULLZ (REAL GOLD)')}},
   fakebar:{s:.38,a:P=>{hurt(12,'mimic');gib(P.x+Math.cos(P.a)*.4,P.y+Math.sin(P.a)*.4,['#dab66a','#ff0040'],14);msg('FAKE GOLD! IT WAS A MIMIC')}},
   ishard:{s:.42,float:1,a:P=>{run.shards++;msg('INSIDER SHARD '+run.shards+'/'+SHARDS_NEEDED+(run.shards>=SHARDS_NEEDED?' — FIND THE INSIDER DOOR':' — EVERYONE HAS SECRETS.'));SFX.secret()}},
-  truck:{s:.75,a:P=>{giveWeapon(3);P.cell+=12;msg('THEY DONT KNOW IT HAS 850HP. (850HP LIGHTBAR UNLOCKED)');SFX.free()}},
+  truck:{s:.75,a:P=>{giveWeapon(3);P.cell+=12;msg('THEY DON\'T KNOW IT HAS 850HP. (850HP LIGHTBAR UNLOCKED)');SFX.free()}},
   bone:{s:.3,magnet:1,a:(P,p)=>{gainSkullz(p.v||1,p)},quiet:1}, // legacy alias
   // v0.4 small Skullz (the currency): v 1 / 5 / 25, magnetic, sparkle
   skz:{s:.3,magnet:1,a:(P,p)=>{gainSkullz(p.v||1,p)},quiet:1},
@@ -1172,7 +1172,7 @@ const SFX={rifle:()=>{noise(.12,.2,2400);tone(180,.08,'square',.06,60);tone(60,.
  crackle:()=>noise(.04,.03,3000),win:()=>[392,523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.2,'square',.06),i*110))};
 // ---------- juice ----------
 let hs=0;const isTouch=(navigator.maxTouchPoints>0)||matchMedia('(pointer:coarse)').matches||(('ontouchstart' in window)&&matchMedia('(hover:none)').matches);
-let shakeOn=meta().shake!==0;
+let shakeOn=false;/* v0.26.9: screen shake is locked off (only the minimal lift shake stays); the old title toggle could switch it on */
 function shake(a){if(!shakeOn)return;P.shake=Math.min(isTouch?1.8:3.2,Math.max(P.shake,a*.55))}
 function hitStop(t){hs=Math.max(hs,t)}
 function gib(x,y,cols,n,z0=.35,sp=2.2){if(parts.length>420)parts.splice(0,n);for(let i=0;i<n;i++){const a=rnd()*6.283,v=.6+rnd()*sp;parts.push({x,y,z:z0+rnd()*.2,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:1.5+rnd()*3.2,c:hexABGR(cols[(rnd()*cols.length)|0]),l:.8+rnd()*.9,sz:1+((rnd()*2.2)|0)})}}
@@ -1184,7 +1184,7 @@ const DM=()=>(1+.12*(run.floor-1))*(run.mean?1.5:1);
 function hurt(n,src){if(P.god||state!='play'||P.freedT>0)return;n*=P.armor*(FL.dmgTaken||1)*(src=='proj'&&synOn('radiant')?.75:1);
   if(P.shield>0){const a=Math.min(P.shield,n);P.shield-=a;n-=a;flash('#FFD400',.1);if(P.shield<=0)msg('YOUR YELLOW BLANKEY IS GONE');if(n<=0){SFX.hit();return}}
   if(P.ap>0&&P.at){const a=Math.min(P.ap,n*ARMOR[P.at].abs);P.ap-=a;n-=a;if(a>0&&Math.random()<.5)gib(P.x+Math.cos(P.a)*.5,P.y+Math.sin(P.a)*.5,['#c8862a','#e8b860',ARMOR[P.at].col],4,.4,1);if(P.ap<=0){P.ap=0;msg('YOUR '+ARMOR[P.at].n+' CRUMBLED');P.at=0}}
-  P.hp-=n;if(P.hp>0&&P.hp<P.maxhp*.25&&!P.lowMsg){P.lowMsg=1;msg('IM LOSING MY HEAD OVER HERE.')}P.calm=0;P.hurtT=.3;
+  P.hp-=n;if(P.hp>0&&P.hp<P.maxhp*.25&&!P.lowMsg){P.lowMsg=1;msg('I\'M LOSING MY HEAD OVER HERE.')}P.calm=0;P.hurtT=.3;
   flash('#ff0030',.16);stats.glitch=Math.min(1.2,stats.glitch+.5);SFX.hurt();shake(2+n*.08);
   if(P.hp<=0){if(P.revive>0){P.revive--;P.hp=P.maxhp*.5;flash('#FFD400',.6);hitStop(.3);msg('SAINTED: THE HALO REVIVES YOU');SFX.free();projs=[]}else{P.hp=0;end()}}}
 function damage(e,amt,o={}){if(e.hp<=0)return;if(e.prop){if(!e.D.hp)return;e.hp-=amt;e.hit=.08;if(e.hp<=0)breakProp(e);return}
@@ -1465,7 +1465,7 @@ function render(t,rdt){
  for(const p of projs)sp.push({x:p.x,y:p.y,s:p.s||.25,z:p.z!=null?p.z:.3,T:p.T,glow:1});
  for(const q of fx)sp.push(Object.assign({},q));
  inv=1/(pX*dY-dX*pY);for(const s of sp){[s.tx,s.ty]=proj3(s.x,s.y,dX,dY,pX,pY,inv)}sp.sort((a,b)=>b.ty-a.ty);
- for(const s of sp){if(s.ty<.15)continue;if(s.k&&typeof VOXDRAW==='function'&&VOXDRAW(s,dX,dY,pX,pY,fog,t))continue;const scx=(W/2)*(1+s.tx/s.ty),lh=H/s.ty,sh=lh*s.s,sw=lh*(s.sw||s.s),bot=HZ+lh/2-s.z*lh,top=bot-sh,x0=scx-sw/2;const f=s.glow?256:fog(s.ty),tw=s.T.tw||s.T.ts||0,th=s.T.th||s.T.ts||tw;if(f<=0)continue;const sl=!s.glow&&AL.length&&lightAt(s.x,s.y),slr=LT[0],slg=LT[1],slb=LT[2];
+ for(const s of sp){if(s.ty<.15)continue;if(s.k&&typeof VOXDRAW==='function'&&VOXDRAW(s,dX,dY,pX,pY,fog,t))continue;if(!s.T)continue;/* v0.26.8: sprite whose texture isn't baked yet (portrait early tap) */const scx=(W/2)*(1+s.tx/s.ty),lh=H/s.ty,sh=lh*s.s,sw=lh*(s.sw||s.s),bot=HZ+lh/2-s.z*lh,top=bot-sh,x0=scx-sw/2;const f=s.glow?256:fog(s.ty),tw=s.T.tw||s.T.ts||0,th=s.T.th||s.T.ts||tw;if(f<=0)continue;const sl=!s.glow&&AL.length&&lightAt(s.x,s.y),slr=LT[0],slg=LT[1],slb=LT[2];
   for(let x=Math.max(0,x0|0);x<Math.min(W,(x0+sw)|0);x++){if(s.ty>=zbuf[x])continue;let tx=tw?Math.min(tw-1,((x-x0)*tw/sw)|0):(((x-x0)*TS/sw)|0)&63;if(s.flip)tx=(tw||TS)-1-tx;const yb=s.ty>ZN[x]?Math.min(bot,ZNY[x]):bot;for(let y=Math.max(0,top|0);y<Math.min(H,yb|0);y++){const c=tw?s.T[Math.min(th-1,((y-top)*th/sh)|0)*tw+tx]:s.T[(((y-top)*TS/sh)|0&63)*TS+tx];if(c){const ff=s.glow?256:fogDither(f,x,y);buf[y*W+x]=s.hit?0xffffffff:sl?lit(c,ff,slr,slg,slb):shade(c,ff)}}}}
  // particles (gibs, bone shards, sparks) — z-buffered pixel squares
  for(const q of parts){const[tx,ty]=proj3(q.x,q.y,dX,dY,pX,pY,inv);if(ty<.2)continue;const sx=((W/2)*(1+tx/ty))|0;if(sx<0||sx>=W||ty>=zbuf[sx])continue;const lh=H/ty,sy=(HZ+lh/2-q.z*lh)|0,sz=Math.max(1,Math.min(4,(q.sz*2.2/ty)|0)),c=q.dim?shade(q.c,Math.min(150,q.l*90)|0):q.l<.25?shade(q.c,180):q.c;
@@ -1615,7 +1615,7 @@ function titleUI(){const M=meta();$('tcrew').textContent='CREW: '+roster()+' (+'
  $('lsg').textContent='🕶 SUNGLASSES MODE: '+(M.shades===1?'ON':'OFF');$('lsg').title='Fewer and softer flashes and glitch effects';$('lsg').onclick=()=>{const m=meta();m.shades=m.shades===1?0:1;shadesOn=m.shades===1;saveMeta(m);titleUI()};
  const c=crew();$('cotys').innerHTML='COTYS FREED: '+BOSSES.filter(b=>b.freed).map(b=>c[b.freed]?'<b style="color:'+b.col+'">'+b.freed+(b.perk?' ('+b.perk.n+')':'')+'</b>':(b.secret?'??? (EVERYONE HAS SECRETS)':'<s>'+b.freed+'</s>')).join(' · ');
  const h=new Date().getHours();$('greet').textContent='GOOD '+(h<12?'MORNING':h<18?'AFTERNOON':'EVENING')+' XTWITTER LAND';$('quip').textContent=QUIPS[(Math.random()*QUIPS.length)|0];
- $('lsh').textContent='SCREEN SHAKE: '+(M.shake!==0?'ON':'OFF');$('lsh').onclick=()=>{const m=meta();m.shake=m.shake!==0?0:1;shakeOn=!!m.shake;saveMeta(m);titleUI()};
+ $('lsh').textContent='SCREEN SHAKE: OFF (LOCKED)';$('lsh').onclick=null;$('lsh').setAttribute('aria-disabled','true');$('lsh').style.cursor='default';$('lsh').style.opacity='.6';/* v0.26.9: label only, shake is locked off */
  $('unl').innerHTML='UNLOCKS '+M.unlocked.length+'/'+UNLOCKS.length+'<br>'+UNLOCKS.map(u=>M.unlocked.includes(u.id)?`<b>✔ ${u.n}</b>`:`<s>🔒 ${u.n} — ${u.how}</s>`).join('<br>');
  $('tstats').textContent=M.runs?`RUNS ${M.runs} · WINS ${M.wins} · BEST FLOOR ${M.bestFloor} · KILLS ${M.kills}`:''}
 for(const b of document.querySelectorAll('[data-start]'))b.addEventListener('click',()=>start(b.dataset.start||'standard'));
@@ -1623,7 +1623,7 @@ for(const b of document.querySelectorAll('[data-menu]'))b.addEventListener('clic
 $('fcont').addEventListener('click',toUpgrade);$('vcont').addEventListener('click',keepGoing);$('leave').addEventListener('click',leaveShop);$('reroll').addEventListener('click',reroll);
 $('dretry').addEventListener('click',()=>start(run.mode=='endless'?'standard':run.mode));
 
-const QUIPS=['TRUST EVERYONE. BE MEAN.','TRUST NO ONE, BE NICE.','IN COTY WE TRUSTY','IT\'S PRONOUNCED CO-TEE.','1 LIKE = 1 LIKE','THEY DONT CALL ME MR. TOASTY FOR NOTHING.','LIKE, SUBSCRIBE AND RETWEET.','ULTRA DELUXE PREMIUM SUPER HEAVY EDITION','#ITIA','THEY DONT KNOW IT HAS 850HP.'];
+const QUIPS=['TRUST EVERYONE. BE MEAN.','TRUST NO ONE, BE NICE.','IN COTY WE TRUSTY','IT\'S PRONOUNCED CO-TEE.','1 LIKE = 1 LIKE','THEY DON\'T CALL ME MR. TOASTY FOR NOTHING.','LIKE, SUBSCRIBE AND RETWEET.','ULTRA DELUXE PREMIUM SUPER HEAVY EDITION','#ITIA','THEY DONT KNOW IT HAS 850HP.'];
 const DEATH_LINES=['OUT OF AIR, OUT OF TIME.','THERE IS NO ESCAPE.','I\'M ALWAYS THE SCAPE GOAT.','GOODNIGHTMORNINGTWITTER','YOU GOT BURNT.'];
 const CLEAR_LINES=['#ITIA','THIS IS ART!','BAG SECURED.','CLEARED'];
 setInterval(()=>{if(state=='title'&&$('quip'))$('quip').textContent=QUIPS[(Math.random()*QUIPS.length)|0]},4000);
@@ -9056,7 +9056,7 @@ function installSkullSkins(){
       SPR[key]=t;
       if(ANIM){ANIM[key]={idle:[t,t,t,t],walk:[t,t,t,t],atk:[t,t,t],hurt:[t,t],dead:[t,t,t]}}
     };
-    im.src=BASE+'nft/'+id+'.webp';
+    /* v0.26.9: the individual skulrz-*.webp files were replaced by atlases in v0.16.1 (installSkullSkins161 makes the same skins); this request only ever 404'd, so it is skipped */
   });
   if(typeof spawnEnemy==='function'){
     const _sp=spawnEnemy;
@@ -16978,7 +16978,7 @@ body.touch.playing #hud{
 (function(){
   const VER='0.21.3';
   const CLOSE=1.15;
-  const GIF_V='265';
+  const GIF_V='268';
   const BASE=(typeof window!=='undefined'&&window.GIF_BASE)||'gif/';
   const N_WALL=3, N_BOSS=2;
   let PIECES=[], BY_ID={}, GIF_ATLAS=null, META_ON=0, credBuilt=0;
@@ -17641,7 +17641,7 @@ body.attract #title h1.tth{
 // no camera drift: the game never moves your pitch for you on desktop. Touch has an optional
 // AUTO-LEVEL (settings, on by default) that eases back to level only while you walk and aren't aiming.
 (function(){
-  const VER='0.26.5';
+  const VER='0.26.9';
   const CLOSE=1.15;
   const LOOK_MAX=Math.atan(LOOK_CAP/LOOK_SHEAR); // pitch where the shear hits its cap (~0.48 rad)
   const LOOK_RATE=1.5;
@@ -17766,7 +17766,7 @@ body.attract #title h1.tth{
 // Each arrival writes a checkpoint; the title shows CONTINUE.
 // Special modes (errands, salvage, cybertoaster, static) keep their own exits.
 (function(){
-  const VER='0.26.5',SAVE='skullz_run_v0220';
+  const VER='0.26.9',SAVE='skullz_run_v0220';
   const T_CLOSE=.42,T_RIDE=1.05,T_OPEN=.42,T_SWAP=.12;
   const L={on:false,cabs:[],ride:null,arriving:null,altar:null,cards:3,sealed:false,lastSave:0,stats:null};
   window.LIFT=L;
@@ -18980,7 +18980,7 @@ var GRNDA=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // becomes a real voxel-extruded mesh of its own sprite, so it still reads as Coty's character. No blood: deaths crumble.
 (function(){
   'use strict';
-  const GLM={VER:'0.26.5'};window.GLM=GLM;
+  const GLM={VER:'0.26.9'};window.GLM=GLM;
   let T3=null,MAT=null,GEO=null;
   function setup(S){T3=S.THREE;GLM.S=S;GLM.mob=typeof isMob==='function'&&isMob();MAT=new Map();GEO=new Map()}
   GLM.setup=setup;
@@ -19343,7 +19343,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // renderer keeps running. Kill switch: localStorage skullz_gl=0 or ?gl=0. CLOSE stays 1.15, no crosshair, no shake.
 (function(){
   'use strict';
-  const GLR={VER:'0.26.5',optin:false,active:false,ready:false,failed:null,tier:2,auto:true,stats:{fps:0,ms:0,calls:0,tris:0},CLOSE:1.15,GP:[.06,-.25,-.74,.1,-.6,.12,.74]};window.GLR=GLR;
+  const GLR={VER:'0.26.9',optin:false,active:false,ready:false,failed:null,tier:2,auto:true,stats:{fps:0,ms:0,calls:0,tris:0},CLOSE:1.15,GP:[.06,-.25,-.74,.1,-.6,.12,.74]};window.GLR=GLR;
   const MOBDEV=(()=>{try{return /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches)}catch(e){return false}})();GLR.mobdev=MOBDEV;
   let want=!MOBDEV;try{const ls=localStorage.getItem('skullz_gl');if(MOBDEV?ls==='1':ls!=='0')want=true;else if(ls==='0')want=false;if(/[?&]gl=0/.test(location.search))want=false;if(/[?&]gl=1/.test(location.search)){want=true;GLR.forced=true}if(!GLR.forced&&sessionStorage.getItem('skullz_gl_off'))want=false}catch(e){} // v0.24.4: phones/tablets default to the software renderer (3D opt-in: ?gl=1 or MORE OPTIONS toggle); desktop unchanged (3D default)
   const isMob=()=>document.body&&document.body.classList.contains('touch')||/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
@@ -19617,7 +19617,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 #title .modes>.btn small{display:block;font-size:clamp(6px,1.4vw,8px)!important;opacity:.85;margin-top:3px}
 #title .modes>[data-start=standard],#title .modes>#tcontinue{grid-column:1/-1;min-height:54px;font-size:clamp(12px,3.4vw,18px)!important}
 #title .lo{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(620px,94vw);margin:6px auto 10px}
-#title .lo>button{min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 10px!important;font-size:clamp(7px,1.9vw,10px)!important;margin:0!important}
+#title .lo>button{min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 10px!important;font-size:clamp(7px,1.9vw,10px)!important;margin:0!important}#title .lo>button{white-space:normal;text-overflow:clip;line-height:1.15}
 #title #tstart,#title #greet,#title #tcap,#title #tsil,#title .drip,#title #quip{display:none!important}
 #title h1.tth{margin-bottom:4px!important}
 #title .lo>.more{display:none!important}#title .lo.open>.more{display:block!important}
@@ -19764,7 +19764,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // The lift is still there: ?lift=1 (or localStorage skullz_lift=1) brings back the lift exit; if a studio can't be built
 // the floor falls back to the lift automatically. Special modes keep their own exits. No enemies spawn in the studio.
 (function(){
-  const VER='0.26.5';
+  const VER='0.26.9';
   const S={on:false,R:null,fx:null,ver:VER,built:0,failed:0,lastFail:null};
   window.STUDIO=S;
   const SW=7,SD=7; // interior size
@@ -20141,7 +20141,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // Rewards are in-run TICKETS only: no real money, no wallets, no tokens, not
 // pay-to-win. Tickets cash out to small capped perks or a cosmetic trail.
 (function(){
-  const VER='0.26.5';
+  const VER='0.26.9';
   const GAMES=[
     {id:'pusher', n:'CRUMB PUSHER',  full:"TOASTY'S CRUMB PUSHER", col:'#FFD400', kind:'pusher'},
     {id:'skee',   n:'SKULL-BALL',    full:'SKULL-BALL LANE',       col:'#ff4fd8', kind:'skee'},
@@ -20510,4 +20510,68 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
     TT.prize={games:GAMES,open:i=>openGame(GAMES[i]),openId:id=>openGame(GAMES.find(g=>g.id===id)||GAMES[0]),close:closeGame,place:placeGallery,placeStudio,econ,ver:VER};
     TT.arcade={games:GAMES,open:i=>openGame(GAMES[i]),close:closeGame,place:placeGallery,url:()=>''};
     TT.v0260=VER}
+})();
+
+// v0.26.9 polish (Coty, Dec 14): fix the floor 11 butter barrel wedge. A solid prop that leaves a gap narrower than the
+// player's diameter (0.5) next to a wall corner makes a pocket a player can step into but not walk through. After the floor
+// is built (and after the late art passes), solid props are nudged away from that wall until the gap is passable (>= 0.54)
+// or closed (<= 0.02, prop flush to the wall). Only the prop moves; movement and collision are unchanged. If no free spot
+// works the prop stays where it was. Nothing is removed.
+(function(){
+  const PR=.25, MIN=PR*2+.04, CLOSED=.02;
+  const solidXY=(x,y)=>{x|=0;y|=0;return x<0||y<0||x>=MW||y>=MH||map[y*MW+x]>0};
+  function wedge(q){ // returns the push direction if this prop makes a wedge against a convex wall corner, else null
+    const r=q.r||.34, cx=q.x|0, cy=q.y|0;
+    for(let j=cy-2;j<=cy+2;j++)for(let i=cx-2;i<=cx+2;i++){
+      if(!solidXY(i,j))continue;
+      for(const sx of [-1,1])for(const sy of [-1,1]){
+        const vx=sx<0?i:i+1, vy=sy<0?j:j+1;           // corner point of this wall cell
+        if(solidXY(vx+(sx<0?-1:0),vy+(sy<0?-1:0)))continue; // only convex corners
+        if(solidXY(vx+(sx<0?-1:0),j)||solidXY(i,vy+(sy<0?-1:0)))continue;
+        const dx=q.x-vx, dy=q.y-vy;
+        if(dx*sx<=0||dy*sy<=0)continue;               // prop centre must sit in the open quadrant of the corner
+        const gap=Math.hypot(dx,dy)-r;
+        if(gap>CLOSED&&gap<MIN-.001){const d=Math.hypot(dx,dy);return [dx/d,dy/d,gap]}
+      }
+    }
+    return null;
+  }
+  function free(q,x,y){
+    const r=q.r||.34;
+    if(solidXY(x,y))return false;
+    for(const [ox,oy] of [[r,0],[-r,0],[0,r],[0,-r]])if(solidXY(x+ox,y+oy))return false;
+    for(const o of props){if(o===q||o.gone||!o.D||!o.D.solid)continue;const m=r+(o.r||.34);if((o.x-x)**2+(o.y-y)**2<m*m)return false}
+    // keep clear of doors / exits / player start
+    if(Math.hypot(x-P.x,y-P.y)<1.2)return false;
+    if(exitAt>=0&&Math.hypot(x-(exitAt%MW+.5),y-((exitAt/MW)|0)-.5)<1.2)return false;
+    return true;
+  }
+  function fix(){
+    if(typeof props==='undefined'||typeof map==='undefined'||!props.length)return 0;
+    let moved=0;
+    for(const q of props){
+      if(q.gone||!q.D||!q.D.solid||q.wander)continue;
+      const w=wedge(q);if(!w)continue;
+      const ox=q.x, oy=q.y;let done=false;
+      for(let step=.04;step<=1.2&&!done;step+=.04){ // push away from the corner
+        const x=ox+w[0]*step, y=oy+w[1]*step;
+        if(!free(q,x,y))break;
+        q.x=x;q.y=y;
+        if(!wedge(q)){done=true;moved++}
+      }
+      if(!done){ // otherwise pull it flush against the corner so no pocket is left
+        for(let step=.02;step<=w[2]+.1&&!done;step+=.02){
+          const x=ox-w[0]*step, y=oy-w[1]*step;
+          if(solidXY(x,y))break;
+          q.x=x;q.y=y;const g=wedge(q);
+          if(!g||g[2]<=CLOSED){let clash=false;for(const o of props){if(o===q||o.gone||!o.D||!o.D.solid)continue;const m=(q.r||.34)+(o.r||.34);if((o.x-x)**2+(o.y-y)**2<m*m)clash=true}if(!clash){done=true;moved++}}
+        }
+      }
+      if(!done){q.x=ox;q.y=oy}
+    }
+    return moved;
+  }
+  window.SKZ_WEDGEFIX=fix;
+  if(typeof buildFloor==='function'){const _b=buildFloor;buildFloor=function(){const r=_b.apply(this,arguments);try{fix()}catch(e){}return r}}
+  if(typeof update==='function'){let last=-1,n=0;const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{if(state==='play'&&(run.floor!==last||n<3)){if(run.floor!==last){last=run.floor;n=0}n++;fix()}}catch(e){}return r}}
 })();
