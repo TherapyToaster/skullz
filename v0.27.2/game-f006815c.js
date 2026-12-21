@@ -9828,7 +9828,13 @@ function hookCardInput(){
   addEventListener('keydown',e=>{if(BCARD.on){e.preventDefault();hideBossCard()}},true);
 }
 function hookGesture(){
-  const once=e=>{if(e&&e.isTrusted===false)return;au();if(MUS)MUS.gest=true};/* v0.24.5: a gesture alone never starts music */
+  const once=e=>{if(e&&e.isTrusted===false)return;
+    /* v0.27.0 (Coty, Dec 16): desktop attract flythrough mutes (MUTE) until the gesture that skips it, and this capture handler runs
+       before the skip, so the first click / key press left audio locked. End the attract first when this gesture is the one that skips it. */
+    try{if(!(typeof isTouch!=='undefined'&&isTouch)&&typeof ATTRACT==='object'&&ATTRACT&&ATTRACT.on&&state==='title'){
+      if(e.type==='keydown'){const k=String(e.key||'').toLowerCase();if(k!=='enter'&&k!==' ')ATTRACT.end()}
+      else{const t=e.target;if(!t||!t.closest||t.closest('#title'))ATTRACT.end() /* any title gesture ends it: empty space skips, a button's click handler calls ATTRACT.end() anyway */}}}catch(_){}
+    au();if(MUS)MUS.gest=true};/* v0.24.5: a gesture alone never starts music */
   for(const ev of['pointerdown','keydown','touchstart'])addEventListener(ev,once,{capture:true,passive:true});
   if(typeof titleUI==='function'){/* music starts after first gesture via once */}
   // when returning to title, resume music
@@ -16978,7 +16984,7 @@ body.touch.playing #hud{
 (function(){
   const VER='0.21.3';
   const CLOSE=1.15;
-  const GIF_V='268';
+  const GIF_V='272';
   const BASE=(typeof window!=='undefined'&&window.GIF_BASE)||'gif/';
   const N_WALL=3, N_BOSS=2;
   let PIECES=[], BY_ID={}, GIF_ATLAS=null, META_ON=0, credBuilt=0;
@@ -17641,7 +17647,7 @@ body.attract #title h1.tth{
 // no camera drift: the game never moves your pitch for you on desktop. Touch has an optional
 // AUTO-LEVEL (settings, on by default) that eases back to level only while you walk and aren't aiming.
 (function(){
-  const VER='0.26.9';
+  const VER='0.27.2';
   const CLOSE=1.15;
   const LOOK_MAX=Math.atan(LOOK_CAP/LOOK_SHEAR); // pitch where the shear hits its cap (~0.48 rad)
   const LOOK_RATE=1.5;
@@ -17766,7 +17772,7 @@ body.attract #title h1.tth{
 // Each arrival writes a checkpoint; the title shows CONTINUE.
 // Special modes (errands, salvage, cybertoaster, static) keep their own exits.
 (function(){
-  const VER='0.26.9',SAVE='skullz_run_v0220';
+  const VER='0.27.2',SAVE='skullz_run_v0220';
   const T_CLOSE=.42,T_RIDE=1.05,T_OPEN=.42,T_SWAP=.12;
   const L={on:false,cabs:[],ride:null,arriving:null,altar:null,cards:3,sealed:false,lastSave:0,stats:null};
   window.LIFT=L;
@@ -18980,7 +18986,7 @@ var GRNDA=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // becomes a real voxel-extruded mesh of its own sprite, so it still reads as Coty's character. No blood: deaths crumble.
 (function(){
   'use strict';
-  const GLM={VER:'0.26.9'};window.GLM=GLM;
+  const GLM={VER:'0.27.2'};window.GLM=GLM;
   let T3=null,MAT=null,GEO=null;
   function setup(S){T3=S.THREE;GLM.S=S;GLM.mob=typeof isMob==='function'&&isMob();MAT=new Map();GEO=new Map()}
   GLM.setup=setup;
@@ -19343,7 +19349,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // renderer keeps running. Kill switch: localStorage skullz_gl=0 or ?gl=0. CLOSE stays 1.15, no crosshair, no shake.
 (function(){
   'use strict';
-  const GLR={VER:'0.26.9',optin:false,active:false,ready:false,failed:null,tier:2,auto:true,stats:{fps:0,ms:0,calls:0,tris:0},CLOSE:1.15,GP:[.06,-.25,-.74,.1,-.6,.12,.74]};window.GLR=GLR;
+  const GLR={VER:'0.27.2',optin:false,active:false,ready:false,failed:null,tier:2,auto:true,stats:{fps:0,ms:0,calls:0,tris:0},CLOSE:1.15,GP:[.06,-.25,-.74,.1,-.6,.12,.74]};window.GLR=GLR;
   const MOBDEV=(()=>{try{return /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches)}catch(e){return false}})();GLR.mobdev=MOBDEV;
   let want=!MOBDEV;try{const ls=localStorage.getItem('skullz_gl');if(MOBDEV?ls==='1':ls!=='0')want=true;else if(ls==='0')want=false;if(/[?&]gl=0/.test(location.search))want=false;if(/[?&]gl=1/.test(location.search)){want=true;GLR.forced=true}if(!GLR.forced&&sessionStorage.getItem('skullz_gl_off'))want=false}catch(e){} // v0.24.4: phones/tablets default to the software renderer (3D opt-in: ?gl=1 or MORE OPTIONS toggle); desktop unchanged (3D default)
   const isMob=()=>document.body&&document.body.classList.contains('touch')||/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
@@ -19764,7 +19770,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // The lift is still there: ?lift=1 (or localStorage skullz_lift=1) brings back the lift exit; if a studio can't be built
 // the floor falls back to the lift automatically. Special modes keep their own exits. No enemies spawn in the studio.
 (function(){
-  const VER='0.26.9';
+  const VER='0.27.2';
   const S={on:false,R:null,fx:null,ver:VER,built:0,failed:0,lastFail:null};
   window.STUDIO=S;
   const SW=7,SD=7; // interior size
@@ -20141,7 +20147,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // Rewards are in-run TICKETS only: no real money, no wallets, no tokens, not
 // pay-to-win. Tickets cash out to small capped perks or a cosmetic trail.
 (function(){
-  const VER='0.26.9';
+  const VER='0.27.2';
   const GAMES=[
     {id:'pusher', n:'CRUMB PUSHER',  full:"TOASTY'S CRUMB PUSHER", col:'#FFD400', kind:'pusher'},
     {id:'skee',   n:'SKULL-BALL',    full:'SKULL-BALL LANE',       col:'#ff4fd8', kind:'skee'},
@@ -20574,4 +20580,33 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
   window.SKZ_WEDGEFIX=fix;
   if(typeof buildFloor==='function'){const _b=buildFloor;buildFloor=function(){const r=_b.apply(this,arguments);try{fix()}catch(e){}return r}}
   if(typeof update==='function'){let last=-1,n=0;const _u=update;update=function(dt){const r=_u.apply(this,arguments);try{if(state==='play'&&(run.floor!==last||n<3)){if(run.floor!==last){last=run.floor;n=0}n++;fix()}}catch(e){}return r}}
+})();
+
+// v0.27.0 (Coty, Dec 16): desktop Esc or P opens the existing pause menu during play; Esc or P again while paused resumes.
+// Esc leaves pointer lock, so the game must not keep running underneath: the pause menu stops play. Resuming does not need the
+// pointer lock; the next click on the canvas grabs it again (60-ui mousedown). Desktop only; the phone II button is unchanged.
+(function(){
+  if(typeof isTouch!=='undefined'&&isTouch)return;
+  const typing=t=>!!(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||'')));
+  const on=id=>{const e=document.getElementById(id);return !!(e&&(e.classList.contains('on')||(e.classList.contains('ov')&&e.style.display==='flex')))};
+  const busy=()=>{ // other things that own Esc / keys: video overlays, boss card, prize machines, toaster cutscene, tutorial
+    try{if(on('egg'))return true}catch(e){}
+    try{if(typeof BCARD!=='undefined'&&BCARD.on)return true}catch(e){}
+    try{if(window.TT&&TT.prize&&TT.prize.cur)return true}catch(e){}
+    try{if(document.body.classList.contains('arcade-open'))return true}catch(e){}
+    try{if(typeof cut!=='undefined'&&cut)return true}catch(e){}
+    try{const t=document.getElementById('ttut');if((typeof tutOn!=='undefined'&&tutOn)||(t&&t.classList.contains('on')))return true}catch(e){}
+    return false};
+  addEventListener('keydown',e=>{
+    const k=e.key;if(!(k==='Escape'||k==='Esc'||k==='p'||k==='P'))return;
+    if(e.ctrlKey||e.metaKey||e.altKey||typing(e.target)||busy())return;
+    if(state==='play'){
+      e.preventDefault();if(e.repeat)return;
+      try{K['p']=0;K['escape']=0}catch(_){}
+      pauseGame();try{if(document.pointerLockElement)document.exitPointerLock()}catch(_){}
+    }else if(state==='pause'){
+      e.preventDefault();if(e.repeat)return;
+      resumeGame(); // pointer lock comes back on the next click on the canvas
+    }
+  },true);
 })();
